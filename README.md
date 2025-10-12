@@ -94,6 +94,42 @@ curl -X PUT \
 
 As per the current configuration, if the request is authorized, the execution will proceed normally. While if it is not authorized, it will return "Access Denied" message with the 403 exit code and stop any further execution.
 
+### Multiple Routes with Different Policies
+
+The plugin supports using different policies for different routes. Each unique combination of `model_path` and `policy_path` creates a separate enforcer instance. For example:
+
+```bash
+# Route 1 with policy A
+curl http://127.0.0.1:9080/apisix/admin/routes/1 -H 'X-API-KEY: edd1c9f034335f136f87ad84b625c8f1' -X PUT -d '
+{
+    "uri": "/api/v1/*",
+    "plugins": {
+        "apisix-authz": {
+            "model_path": "/path/to/model.conf",
+            "policy_path": "/path/to/policy_v1.csv",
+            "username": "user"
+        }
+    },
+    "upstream": {...}
+}'
+
+# Route 2 with policy B
+curl http://127.0.0.1:9080/apisix/admin/routes/2 -H 'X-API-KEY: edd1c9f034335f136f87ad84b625c8f1' -X PUT -d '
+{
+    "uri": "/api/v2/*",
+    "plugins": {
+        "apisix-authz": {
+            "model_path": "/path/to/model.conf",
+            "policy_path": "/path/to/policy_v2.csv",
+            "username": "user"
+        }
+    },
+    "upstream": {...}
+}'
+```
+
+Each route will use its own policy file and enforce authorization rules independently.
+
 ## Development
 
 If you wish to customize this according to your scenario, you can do so by customizing the apisix-authz.lua file from your plugins directory.
