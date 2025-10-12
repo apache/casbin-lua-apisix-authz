@@ -16,8 +16,10 @@ local Enforcer = require("casbin")
 local core = require("apisix.core")
 local get_headers = ngx.req.get_headers
 
--- e is the Casbin Enforcer
-local CasbinEnforcer
+-- Table to store multiple Casbin Enforcers keyed by configuration
+local CasbinEnforcers = {}
+-- Reference to the last accessed enforcer (for API operations)
+local CurrentEnforcer
 
 local plugin_name = "apisix-authz"
 
@@ -41,18 +43,25 @@ local _M = {
 }
 
 function _M.rewrite(conf)
-    -- creates an enforcer when request sent for the first time
-    if not CasbinEnforcer then
-        CasbinEnforcer = Enforcer:new(conf.model_path, conf.policy_path)
+    -- Create a unique key for this configuration
+    local conf_key = conf.model_path .. "|" .. conf.policy_path
+    
+    -- creates an enforcer for this configuration if it doesn't exist
+    if not CasbinEnforcers[conf_key] then
+        CasbinEnforcers[conf_key] = Enforcer:new(conf.model_path, conf.policy_path)
     end
 
+    local enforcer = CasbinEnforcers[conf_key]
+    -- Set as current enforcer for potential API operations
+    CurrentEnforcer = enforcer
+    
     local path = ngx.var.request_uri
     local method = ngx.var.request_method
     local username = get_headers()[conf.username]
     if not username then username = "anonymous" end
 
     if path and method and username then
-        if not CasbinEnforcer:enforce(username, path, method) then
+        if not enforcer:enforce(username, path, method) then
             return 403, {message = "Access Denied"}
         end
     else
@@ -62,6 +71,10 @@ end
 
 -- subject, object, action
 local function addPolicy()
+    if not CurrentEnforcer then
+        return 400, {message = "No enforcer available. Send a request through a configured route first."}
+    end
+    
     local headers = get_headers()
     local type = headers["type"]
 
@@ -74,7 +87,7 @@ local function addPolicy()
             return 400, {message = "Invalid policy request."}
         end
 
-        if CasbinEnforcer:AddPolicy(subject, object, action) then
+        if CurrentEnforcer:AddPolicy(subject, object, action) then
             return 200, {message = "Successfully added policy."}
         else
             return 400, {message = "Invalid policy request."}
@@ -87,7 +100,7 @@ local function addPolicy()
             return 400, {message = "Invalid policy request."}
         end
 
-        if CasbinEnforcer:AddGroupingPolicy(user, role) then
+        if CurrentEnforcer:AddGroupingPolicy(user, role) then
             return 200, {message = "Successfully added grouping policy."}
         else
             return 400, {message = "Invalid policy request."}
@@ -98,6 +111,10 @@ local function addPolicy()
 end
 
 local function removePolicy()
+    if not CurrentEnforcer then
+        return 400, {message = "No enforcer available. Send a request through a configured route first."}
+    end
+    
     local headers = get_headers()
     local type = headers["type"]
 
@@ -110,7 +127,7 @@ local function removePolicy()
             return 400, {message = "Invalid policy request."}
         end
 
-        if CasbinEnforcer:RemovePolicy(subject, object, action) then
+        if CurrentEnforcer:RemovePolicy(subject, object, action) then
             return 200, {message = "Successfully removed policy."}
         else
             return 400, {message = "Invalid policy request."}
@@ -123,7 +140,7 @@ local function removePolicy()
             return 400, {message = "Invalid policy request."}
         end
 
-        if CasbinEnforcer:RemoveGroupingPolicy(user, role) then
+        if CurrentEnforcer:RemoveGroupingPolicy(user, role) then
             return 200, {message = "Successfully removed grouping policy."}
         else
             return 400, {message = "Invalid policy request."}
@@ -135,6 +152,10 @@ end
 
 -- subject, object, action
 local function hasPolicy()
+    if not CurrentEnforcer then
+        return 400, {message = "No enforcer available. Send a request through a configured route first."}
+    end
+    
     local headers = get_headers()
     local type = headers["type"]
 
@@ -147,7 +168,7 @@ local function hasPolicy()
             return 400, {message = "Invalid policy request."}
         end
 
-        if CasbinEnforcer:HasPolicy(subject, object, action) then
+        if CurrentEnforcer:HasPolicy(subject, object, action) then
             return 200, {data = "true"}
         else
             return 200, {data = "false"}
@@ -160,7 +181,7 @@ local function hasPolicy()
             return 400, {message = "Invalid policy request."}
         end
 
-        if CasbinEnforcer:HasGroupingPolicy(user, role) then
+        if CurrentEnforcer:HasGroupingPolicy(user, role) then
             return 200, {data = "true"}
         else
             return 200, {data = "false"}
@@ -171,18 +192,22 @@ local function hasPolicy()
 end
 
 local function getPolicy()
+    if not CurrentEnforcer then
+        return 400, {message = "No enforcer available. Send a request through a configured route first."}
+    end
+    
     local headers = get_headers()
     local type = headers["type"]
 
     if type == "p" then
-        local policy = CasbinEnforcer:GetPolicy()
+        local policy = CurrentEnforcer:GetPolicy()
         if policy then
             return 200, {data = policy}
         else
             return 400
         end
     elseif type == "g" then
-        local groupingPolicy = CasbinEnforcer:GetGroupingPolicy()
+        local groupingPolicy = CurrentEnforcer:GetGroupingPolicy()
         if groupingPolicy then
             return 200, {data = groupingPolicy}
         else
@@ -194,8 +219,12 @@ local function getPolicy()
 end
 
 local function savePolicy()
+    if not CurrentEnforcer then
+        return 400, {message = "No enforcer available. Send a request through a configured route first."}
+    end
+    
     local _, err = pcall(function ()
-        CasbinEnforcer:savePolicy()
+        CurrentEnforcer:savePolicy()
     end)
     if not err then
         return 200, {message = "Successfully saved policy."}
