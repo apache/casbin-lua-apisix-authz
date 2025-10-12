@@ -32,18 +32,18 @@ jobs:
         nohup etcd &
     - name: Install and configure APISIX
       run: |
-        mkdir apisix-2.7
-        wget https://downloads.apache.org/apisix/2.7/apache-apisix-2.7-src.tgz
-        tar zxvf apache-apisix-2.7-src.tgz -C apisix-2.7
-        cd apisix-2.7
+        mkdir apisix-3.2
+        wget https://downloads.apache.org/apisix/3.2.0/apache-apisix-3.2.0-src.tgz
+        tar zxvf apache-apisix-3.2.0-src.tgz -C apisix-3.2 --strip-components=1
+        cd apisix-3.2
         make deps
         make init
         cd ..
     - name: Configure apisix-authz
       run: |
-        cp apisix-authz.lua apisix-2.7/apisix/plugins/apisix-authz.lua
+        cp apisix-authz.lua apisix-3.2/apisix/plugins/apisix-authz.lua
         # append plugins to config
-        cat <<EOT >> apisix-2.7/conf/config.yaml
+        cat <<EOT >> apisix-3.2/conf/config.yaml
         plugins:                          # plugin list (sorted by priority)
           - client-control                 # priority: 22000
           - ext-plugin-pre-req             # priority: 12000
@@ -100,7 +100,7 @@ jobs:
         sudo luarocks install https://raw.githubusercontent.com/casbin/lua-casbin/master/casbin-1.16.1-1.rockspec
     - name: Start the server
       run: |
-        cd apisix-2.7
+        cd apisix-3.2
         make run
         curl http://127.0.0.1:9080/apisix/admin/routes/1 -H 'X-API-KEY: edd1c9f034335f136f87ad84b625c8f1' -X PUT -d '
         {
