@@ -260,8 +260,8 @@ function _M.api()
             methods = {"POST"},
             uri = "/apisix/plugin/casbin/save",
             handler = savePolicy,
-        },
         }
+    }
 end
 
 function _M.check_schema(conf)
