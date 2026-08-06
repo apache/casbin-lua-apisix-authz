@@ -2,8 +2,17 @@
 
 # apisix-authz
 
-[![GitHub Action](https://github.com/casbin-lua/apisix-authz/workflows/test/badge.svg?branch=master)](https://github.com/casbin-lua/apisix-authz/actions)
+[![GitHub Action](https://github.com/apache/casbin-lua-apisix-authz/workflows/test/badge.svg?branch=master)](https://github.com/apache/casbin-lua-apisix-authz/actions)
+[![Release](https://img.shields.io/github/release/apache/casbin-lua-apisix-authz.svg)](https://github.com/apache/casbin-lua-apisix-authz/releases/latest)
+[![LuaRocks](https://img.shields.io/luarocks/v/hsluoyz/apisix-authz.svg)](https://luarocks.org/modules/hsluoyz/apisix-authz)
+[![License](https://img.shields.io/github/license/apache/casbin-lua-apisix-authz)](https://github.com/apache/casbin-lua-apisix-authz/blob/master/LICENSE)
 [![Discord](https://img.shields.io/discord/1022748306096537660?logo=discord&label=discord&color=5865F2)](https://discord.gg/S5UjpzGZjN)
+
+[![Generic badge](https://img.shields.io/badge/Lua-5.1-44cc11.svg)](https://shields.io/)
+[![Generic badge](https://img.shields.io/badge/LuaJIT-2.1-44cc11.svg)](https://shields.io/)
+[![APISIX](https://img.shields.io/badge/APISIX-%3E%3D2.7-e8433a)](https://apisix.apache.org/)
+[![Casbin](https://img.shields.io/badge/casbin-%3E%3D1.16.1-blue)](https://github.com/apache/casbin-lua-casbin)
+[![Sourcegraph](https://sourcegraph.com/github.com/apache/casbin-lua-apisix-authz/-/badge.svg)](https://sourcegraph.com/github.com/apache/casbin-lua-apisix-authz?badge)
 
 apisix-authz is an authorization plugin for APISIX based on [lua-casbin](https://github.com/casbin/lua-casbin/).
 
