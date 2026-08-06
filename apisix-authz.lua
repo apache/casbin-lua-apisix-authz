@@ -16,10 +16,15 @@ local Enforcer = require("casbin")
 local core = require("apisix.core")
 local get_headers = ngx.req.get_headers
 
--- e is the Casbin Enforcer
-local CasbinEnforcer
+-- the Casbin Enforcers, keyed by the model/policy paths of a route's configuration,
+-- so that routes configured with different models or policies get their own Enforcer
+local CasbinEnforcers = {}
 
 local plugin_name = "apisix-authz"
+
+local enforcer_not_found_message = "No Casbin Enforcer found for this request, "
+                                .. "please set the model_path and policy_path headers "
+                                .. "to the ones of the route you want to manage."
 
 local schema = {
     type = "object",
@@ -40,10 +45,57 @@ local _M = {
     schema = schema
 }
 
+local function enforcerKey(model_path, policy_path)
+    return model_path .. "\0" .. policy_path
+end
+
+-- returns the Enforcer for this configuration, creating it on the first request
+-- that uses this model/policy pair
+local function getEnforcer(conf)
+    local key = enforcerKey(conf.model_path, conf.policy_path)
+
+    if not CasbinEnforcers[key] then
+        local ok, e = pcall(Enforcer.new, Enforcer, conf.model_path, conf.policy_path)
+        if not ok then
+            core.log.error("Failed to create the Casbin Enforcer for model: "
+                            .. conf.model_path .. ", policy: " .. conf.policy_path
+                            .. ", error: " .. tostring(e))
+            return nil
+        end
+        CasbinEnforcers[key] = e
+    end
+
+    return CasbinEnforcers[key]
+end
+
+-- returns the Enforcer a policy management API request refers to. The model and
+-- policy paths are taken from the "model_path" and "policy_path" headers, which
+-- may be omitted when a single Enforcer has been created.
+local function getApiEnforcer()
+    local headers = get_headers()
+    local model_path = headers["model_path"]
+    local policy_path = headers["policy_path"]
+
+    if model_path and policy_path then
+        return CasbinEnforcers[enforcerKey(model_path, policy_path)]
+    end
+
+    local enforcer, count = nil, 0
+    for _, e in pairs(CasbinEnforcers) do
+        enforcer = e
+        count = count + 1
+    end
+    if count == 1 then
+        return enforcer
+    end
+
+    return nil
+end
+
 function _M.rewrite(conf)
-    -- creates an enforcer when request sent for the first time
+    local CasbinEnforcer = getEnforcer(conf)
     if not CasbinEnforcer then
-        CasbinEnforcer = Enforcer:new(conf.model_path, conf.policy_path)
+        return 403, {message = "Access Denied"}
     end
 
     local path = ngx.var.request_uri
@@ -62,6 +114,11 @@ end
 
 -- subject, object, action
 local function addPolicy()
+    local CasbinEnforcer = getApiEnforcer()
+    if not CasbinEnforcer then
+        return 400, {message = enforcer_not_found_message}
+    end
+
     local headers = get_headers()
     local type = headers["type"]
 
@@ -98,6 +155,11 @@ local function addPolicy()
 end
 
 local function removePolicy()
+    local CasbinEnforcer = getApiEnforcer()
+    if not CasbinEnforcer then
+        return 400, {message = enforcer_not_found_message}
+    end
+
     local headers = get_headers()
     local type = headers["type"]
 
@@ -135,6 +197,11 @@ end
 
 -- subject, object, action
 local function hasPolicy()
+    local CasbinEnforcer = getApiEnforcer()
+    if not CasbinEnforcer then
+        return 400, {message = enforcer_not_found_message}
+    end
+
     local headers = get_headers()
     local type = headers["type"]
 
@@ -171,6 +238,11 @@ local function hasPolicy()
 end
 
 local function getPolicy()
+    local CasbinEnforcer = getApiEnforcer()
+    if not CasbinEnforcer then
+        return 400, {message = enforcer_not_found_message}
+    end
+
     local headers = get_headers()
     local type = headers["type"]
 
@@ -194,13 +266,18 @@ local function getPolicy()
 end
 
 local function savePolicy()
-    local _, err = pcall(function ()
+    local CasbinEnforcer = getApiEnforcer()
+    if not CasbinEnforcer then
+        return 400, {message = enforcer_not_found_message}
+    end
+
+    local ok, err = pcall(function ()
         CasbinEnforcer:savePolicy()
     end)
-    if not err then
+    if ok then
         return 200, {message = "Successfully saved policy."}
     else
-        core.log.error("Save Policy error: " .. err)
+        core.log.error("Save Policy error: " .. tostring(err))
         return 400, {message = "Failed to save policy, see logs."}
     end
 end

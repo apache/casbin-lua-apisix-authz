@@ -94,6 +94,55 @@ curl -X PUT \
 
 As per the current configuration, if the request is authorized, the execution will proceed normally. While if it is not authorized, it will return "Access Denied" message with the 403 exit code and stop any further execution.
 
+## Multiple models and policies
+
+Different routes can use different models and policies. The plugin keeps one Casbin Enforcer per `model_path` + `policy_path` pair, so a route is always enforced against the model and policy it was configured with:
+
+```
+curl http://127.0.0.1:9080/apisix/admin/routes/1 -H 'X-API-KEY: edd1c9f034335f136f87ad84b625c8f1' -X PUT -d '
+{
+    "uri": "/service1/*",
+    "plugins": {
+        "apisix-authz": {
+            "model_path": "/path/to/service1_model.conf",
+            "policy_path": "/path/to/service1_policy.csv",
+            "username": "user"
+        }
+    },
+    "upstream": {"type": "roundrobin", "nodes": {"service1.com": 1}}
+}'
+
+curl http://127.0.0.1:9080/apisix/admin/routes/2 -H 'X-API-KEY: edd1c9f034335f136f87ad84b625c8f1' -X PUT -d '
+{
+    "uri": "/service2/*",
+    "plugins": {
+        "apisix-authz": {
+            "model_path": "/path/to/service2_model.conf",
+            "policy_path": "/path/to/service2_policy.csv",
+            "username": "user"
+        }
+    },
+    "upstream": {"type": "roundrobin", "nodes": {"service2.com": 1}}
+}'
+```
+
+Routes that share the same `model_path` and `policy_path` share a single Enforcer, so a policy added at runtime through the plugin API is visible to all of them.
+
+The policy management APIs (`/apisix/plugin/casbin/add`, `remove`, `has`, `get` and `save`) act on one Enforcer, selected with the `model_path` and `policy_path` headers:
+
+```
+curl -i -X POST \
+  --url http://127.0.0.1:9080/apisix/plugin/casbin/add \
+  --header 'model_path: /path/to/service1_model.conf' \
+  --header 'policy_path: /path/to/service1_policy.csv' \
+  --header 'type: p' \
+  --header 'subject: alice' \
+  --header 'object: /service1/data' \
+  --header 'action: GET'
+```
+
+These two headers may be omitted only when a single Enforcer exists. Otherwise the request is answered with a 400 status code, since the Enforcer to act on would be ambiguous.
+
 ## Development
 
 If you wish to customize this according to your scenario, you can do so by customizing the apisix-authz.lua file from your plugins directory.
