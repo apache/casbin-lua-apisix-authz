@@ -97,7 +97,7 @@ jobs:
           - apisix-authz
         EOT
         sudo apt install make gcc libpcre3 libpcre3-dev
-        sudo luarocks install https://raw.githubusercontent.com/casbin/lua-casbin/master/casbin-1.16.1-1.rockspec
+        sudo luarocks install casbin
     - name: Start the server
       run: |
         cd apisix-2.7
@@ -107,8 +107,8 @@ jobs:
             "uri": "/*",
             "plugins": {
                 "apisix-authz": {
-                    "model_path": "/home/runner/work/apisix-authz/apisix-authz/examples/authz_model.conf",
-                    "policy_path": "/home/runner/work/apisix-authz/apisix-authz/examples/authz_policy.csv",
+                    "model_path": "${{ github.workspace }}/examples/authz_model.conf",
+                    "policy_path": "${{ github.workspace }}/examples/authz_policy.csv",
                     "username" : "user"
                 }
             },

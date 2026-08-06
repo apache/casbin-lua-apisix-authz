@@ -14,7 +14,7 @@
 [![Casbin](https://img.shields.io/badge/casbin-%3E%3D1.16.1-blue)](https://github.com/apache/casbin-lua-casbin)
 [![Sourcegraph](https://sourcegraph.com/github.com/apache/casbin-lua-apisix-authz/-/badge.svg)](https://sourcegraph.com/github.com/apache/casbin-lua-apisix-authz?badge)
 
-apisix-authz is an authorization plugin for APISIX based on [lua-casbin](https://github.com/casbin/lua-casbin/).
+apisix-authz is an authorization plugin for APISIX based on [lua-casbin](https://github.com/apache/casbin-lua-casbin).
 
 ## Installation
 
@@ -23,15 +23,15 @@ Ensure you have Casbin's system dependencies installed by:
 sudo apt install gcc libpcre3 libpcre3-dev
 ```
 
-Install Casbin's latest release (currently v1.16.1) from LuaRocks by:
+Install Casbin's latest release from LuaRocks by:
 ```
-sudo luarocks install https://raw.githubusercontent.com/casbin/lua-casbin/master/casbin-1.16.1-1.rockspec
+sudo luarocks install casbin
 ```
 
 Then clone this repo and copy the `apisix-authz.lua` file to your plugin directory (modify the plugin according to your situation if you wish to):
 ```
-git clone https://github.com/casbin-lua/apisix-authz
-cp apisix-authz/apisix-authz.lua path_to_apisix/plugins/apisix-authz.lua
+git clone https://github.com/apache/casbin-lua-apisix-authz
+cp casbin-lua-apisix-authz/apisix-authz.lua path_to_apisix/plugins/apisix-authz.lua
 ```
 
 And finally append the plugins section of your `conf/config.yaml` with `apisix-authz` to something like this (more on this [here](https://github.com/apache/apisix/blob/master/docs/en/latest/plugin-develop.md#:~:text=To%20enable%20your%20plugin%2C%20copy%20this%20plugin%20list%20into%20conf/config.yaml%2C%20and%20add%20your%20plugin%20name.%20For%20instance%3A)):
@@ -166,7 +166,7 @@ For how to write authorization policy and other details, please refer to the [Ca
 
 ## Example
 
-An example of policy file and model file is given in the [examples](https://github.com/casbin-lua/apisix-authz/tree/master/examples) directory of this repo. 
+An example of policy file and model file is given in the [examples](https://github.com/apache/casbin-lua-apisix-authz/tree/master/examples) directory of this repo. 
 
 The example model file is:
 ```
@@ -239,7 +239,7 @@ This will result in a 403 error, since as per the policy configuration any non-a
 ## Getting Help
 
 - [Casbin](https://casbin.org/)
-- [Lua Casbin](https://github.com/casbin/lua-casbin/)
+- [Lua Casbin](https://github.com/apache/casbin-lua-casbin)
 
 ## License
 
