@@ -33,7 +33,7 @@ jobs:
     - name: Install and configure APISIX
       run: |
         mkdir apisix-2.7
-        wget https://downloads.apache.org/apisix/2.7/apache-apisix-2.7-src.tgz
+        wget https://archive.apache.org/dist/apisix/2.7/apache-apisix-2.7-src.tgz
         tar zxvf apache-apisix-2.7-src.tgz -C apisix-2.7
         cd apisix-2.7
         make deps
